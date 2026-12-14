@@ -1,0 +1,17 @@
+{
+  "name": "jarvis",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "A personal, single-owner AI assistant for the terminal",
+  "bin": { "jarvis": "src/index.js" },
+  "scripts": {
+    "start": "node src/index.js",
+    "test": "node --test test/jarvis.test.js"
+  },
+  "engines": { "node": ">=18" },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.20.0",
+    "zod": "^4.0.0"
+  }
+}
