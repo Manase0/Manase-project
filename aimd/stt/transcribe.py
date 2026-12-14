@@ -1,14 +1,14 @@
-"""Local speech-to-text worker for Jarvis (faster-whisper).
+"""Local speech-to-text worker for AIMD (faster-whisper).
 
-Jarvis starts this once and keeps it running so the model loads only once.
+AIMD starts this once and keeps it running so the model loads only once.
 Protocol: one WAV path per line on stdin -> one JSON line on stdout.
 Audio never leaves your computer.
 
 Settings (environment):
-  JARVIS_STT_MODEL  tiny | base | small | medium | large-v3   (default: small)
+  AIMD_STT_MODEL  tiny | base | small | medium | large-v3   (default: small)
                     Bigger is more accurate and slower. For Swahili, use small or larger.
-  JARVIS_STT_LANG   e.g. en, sw. Empty = auto-detect each utterance.
-  JARVIS_STT_DEVICE cpu | cuda | auto (default: auto)
+  AIMD_STT_LANG   e.g. en, sw. Empty = auto-detect each utterance.
+  AIMD_STT_DEVICE cpu | cuda | auto (default: auto)
 """
 import json
 import os
@@ -26,14 +26,14 @@ except ImportError:
     emit({"error": "faster-whisper is not installed. Run: pip install faster-whisper"})
     sys.exit(1)
 
-model_name = os.environ.get("JARVIS_STT_MODEL") or "small"
-language = os.environ.get("JARVIS_STT_LANG") or None
-device = os.environ.get("JARVIS_STT_DEVICE") or "auto"
+model_name = os.environ.get("AIMD_STT_MODEL") or "small"
+language = os.environ.get("AIMD_STT_LANG") or None
+device = os.environ.get("AIMD_STT_DEVICE") or "auto"
 
 try:
     # The first run downloads the model (~75 MB for base, ~480 MB for small).
     model = WhisperModel(model_name, device=device, compute_type="int8")
-except Exception as e:  # noqa: BLE001 - report any load failure to Jarvis
+except Exception as e:  # noqa: BLE001 - report any load failure to AIMD
     emit({"error": f"Could not load Whisper model '{model_name}': {e}"})
     sys.exit(1)
 

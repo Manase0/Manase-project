@@ -1,5 +1,5 @@
 // Single-owner lock. The first run asks for your name and a passphrase; every
-// later run must present that passphrase before Jarvis will answer.
+// later run must present that passphrase before AIMD will answer.
 // The passphrase is stored only as a salted scrypt hash.
 import crypto from "node:crypto";
 import { load, save } from "./store.js";

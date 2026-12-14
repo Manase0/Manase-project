@@ -3,8 +3,8 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { clientTools, serverTools, runTool, loadMemory } from "./tools.js";
 
-const MODEL = process.env.JARVIS_MODEL || "claude-opus-5-5";
-const EFFORT = process.env.JARVIS_EFFORT || "medium"; // low | medium | high | xhigh | max
+const MODEL = process.env.AIMD_MODEL || "claude-opus-5-5";
+const EFFORT = process.env.AIMD_EFFORT || "medium"; // low | medium | high | xhigh | max
 
 export function systemPrompt(owner, assistantName) {
   const memory = loadMemory();

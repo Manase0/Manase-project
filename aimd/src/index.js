@@ -9,7 +9,7 @@ import { load, dataDir } from "./store.js";
 import { loadMemory } from "./tools.js";
 import * as voice from "./voice.js";
 
-const NAME = process.env.JARVIS_NAME || "Jarvis";
+const NAME = process.env.AIMD_NAME || "AIMD";
 const TALK = process.argv.includes("--talk"); // hands-free: listen, answer aloud, listen again
 const MIC = TALK || process.argv.includes("--mic"); // Enter on an empty line = speak
 let speakReplies = TALK || process.argv.includes("--voice");
@@ -213,7 +213,7 @@ async function main() {
     reply = "";
     try {
       await agent.ask(spoken ? `[voice] ${input}` : input);
-      // In hands-free mode wait for speech to finish, or the mic would hear Jarvis.
+      // In hands-free mode wait for speech to finish, or the mic would hear AIMD.
       if (talkMode) await speak(reply);
       else speak(reply);
     } catch (err) {

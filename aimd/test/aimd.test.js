@@ -4,7 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-process.env.JARVIS_HOME = fs.mkdtempSync(path.join(os.tmpdir(), "jarvis-test-"));
+process.env.AIMD_HOME = fs.mkdtempSync(path.join(os.tmpdir(), "aimd-test-"));
 
 const { createOwner, getOwner, verifyPassphrase } = await import("../src/owner.js");
 const { runTool, clientTools, loadMemory } = await import("../src/tools.js");
@@ -24,7 +24,7 @@ test("owner passphrase is hashed and verified", () => {
 test("memory: remember, appear in system prompt, forget", async () => {
   await call("remember", { fact: "Prefers tea over coffee." });
   assert.equal(loadMemory().length, 1);
-  const sys = systemPrompt(getOwner(), "Jarvis").map((b) => b.text).join("\n");
+  const sys = systemPrompt(getOwner(), "AIMD").map((b) => b.text).join("\n");
   assert.match(sys, /#1: Prefers tea/);
   assert.match(sys, /boss/);
   await call("forget", { id: 1 });
@@ -50,7 +50,7 @@ test("invalid tool input is returned as an error, not run", async () => {
 });
 
 test("run_command does nothing without approval", async () => {
-  const marker = path.join(process.env.JARVIS_HOME, "should-not-exist");
+  const marker = path.join(process.env.AIMD_HOME, "should-not-exist");
   const r = await call("run_command", { command: `touch ${marker}`, reason: "test" }, async () => false);
   assert.match(r.content, /declined/);
   assert.equal(fs.existsSync(marker), false);

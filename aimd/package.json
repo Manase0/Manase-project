@@ -1,13 +1,13 @@
 {
-  "name": "jarvis",
+  "name": "aimd",
   "version": "0.1.0",
   "private": true,
   "type": "module",
   "description": "A personal, single-owner AI assistant for the terminal",
-  "bin": { "jarvis": "src/index.js" },
+  "bin": { "aimd": "src/index.js" },
   "scripts": {
     "start": "node src/index.js",
-    "test": "node --test test/jarvis.test.js test/voice.test.js"
+    "test": "node --test test/aimd.test.js test/voice.test.js"
   },
   "engines": { "node": ">=18" },
   "dependencies": {

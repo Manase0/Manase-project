@@ -24,8 +24,8 @@ const shellQuote = (s) => (WIN ? `"${s}"` : `'${s.replace(/'/g, "'\\''")}'`);
 
 const FORMAT = ["-c", "1", "-r", "16000", "-b", "16"]; // 16 kHz mono, what Whisper wants
 function silenceEffect() {
-  const level = process.env.JARVIS_SILENCE_LEVEL || "2%"; // raise in noisy rooms
-  const pause = process.env.JARVIS_SILENCE_SECONDS || "1.5"; // pause length that ends a sentence
+  const level = process.env.AIMD_SILENCE_LEVEL || "2%"; // raise in noisy rooms
+  const pause = process.env.AIMD_SILENCE_SECONDS || "1.5"; // pause length that ends a sentence
   // Start when sound rises above `level`, stop after `pause` seconds below it.
   return ["silence", "1", "0.1", level, "1", pause, level];
 }
@@ -33,7 +33,7 @@ function silenceEffect() {
 let recorderCache;
 export function detectRecorder() {
   if (recorderCache !== undefined) return recorderCache;
-  const custom = process.env.JARVIS_REC_CMD; // e.g. "arecord -f S16_LE -r 16000 -c 1 {out}"
+  const custom = process.env.AIMD_REC_CMD; // e.g. "arecord -f S16_LE -r 16000 -c 1 {out}"
   if (custom) {
     recorderCache = { name: "custom", template: custom, autoStop: false };
   } else if (WIN && onPath("sox")) {
@@ -54,7 +54,7 @@ export function detectRecorder() {
  *  - exited resolves when the recorder stops by itself (silence detection, max length)
  *  - stop() ends the recording now and resolves once the file is complete
  */
-export function startRecording(file, { autoStop = false, maxSeconds = Number(process.env.JARVIS_MAX_LISTEN) || 60 } = {}) {
+export function startRecording(file, { autoStop = false, maxSeconds = Number(process.env.AIMD_MAX_LISTEN) || 60 } = {}) {
   const rec = detectRecorder();
   if (!rec) throw new Error(missingRecorderHelp());
 
@@ -94,7 +94,7 @@ function missingRecorderHelp() {
   return [
     "No audio recorder found. Install one:",
     MAC ? "  brew install sox" : WIN ? "  https://sourceforge.net/projects/sox/ (add it to PATH)" : "  sudo apt install sox     (or your distro's sox package)",
-    "or set JARVIS_REC_CMD, e.g. \"arecord -f S16_LE -r 16000 -c 1 {out}\".",
+    "or set AIMD_REC_CMD, e.g. \"arecord -f S16_LE -r 16000 -c 1 {out}\".",
   ].join("\n");
 }
 
@@ -103,7 +103,7 @@ function missingRecorderHelp() {
 let worker; // long-running faster-whisper process
 
 function startWorker() {
-  const python = process.env.JARVIS_PYTHON || (WIN ? "python" : "python3");
+  const python = process.env.AIMD_PYTHON || (WIN ? "python" : "python3");
   const p = spawn(python, [path.join(here, "..", "stt", "transcribe.py")], { stdio: ["pipe", "pipe", "pipe"] });
   const lines = readline.createInterface({ input: p.stdout });
   const waiting = [];
@@ -115,7 +115,7 @@ function startWorker() {
     dead = new Error(msg);
     while (waiting.length) waiting.shift().reject(dead);
   };
-  p.on("error", (e) => fail(`Could not start ${python}: ${e.message}. Install Python 3, or set JARVIS_PYTHON.`));
+  p.on("error", (e) => fail(`Could not start ${python}: ${e.message}. Install Python 3, or set AIMD_PYTHON.`));
   p.on("close", (code) => fail(dead?.message || `Speech worker exited (code ${code}). ${stderr.trim().split("\n").slice(-3).join(" ")}`));
   lines.on("line", (line) => {
     let msg;
@@ -154,8 +154,8 @@ function runForText(cmd, args, opts = {}) {
 }
 
 export function transcriberName() {
-  if (process.env.JARVIS_STT_CMD) return "custom";
-  if (process.env.JARVIS_WHISPER_MODEL && onPath("whisper-cli")) return "whisper.cpp";
+  if (process.env.AIMD_STT_CMD) return "custom";
+  if (process.env.AIMD_WHISPER_MODEL && onPath("whisper-cli")) return "whisper.cpp";
   return "faster-whisper";
 }
 
@@ -169,12 +169,12 @@ export function warmUpTranscriber() {
 export async function transcribe(file) {
   const kind = transcriberName();
   if (kind === "custom") {
-    // e.g. JARVIS_STT_CMD="my-stt {file}"; must print the text to stdout
-    return runForText(process.env.JARVIS_STT_CMD.replaceAll("{file}", shellQuote(file)), [], { shell: true });
+    // e.g. AIMD_STT_CMD="my-stt {file}"; must print the text to stdout
+    return runForText(process.env.AIMD_STT_CMD.replaceAll("{file}", shellQuote(file)), [], { shell: true });
   }
   if (kind === "whisper.cpp") {
-    const lang = process.env.JARVIS_STT_LANG || "auto";
-    const text = await runForText("whisper-cli", ["-m", process.env.JARVIS_WHISPER_MODEL, "-f", file, "-nt", "-np", "-l", lang]);
+    const lang = process.env.AIMD_STT_LANG || "auto";
+    const text = await runForText("whisper-cli", ["-m", process.env.AIMD_WHISPER_MODEL, "-f", file, "-nt", "-np", "-l", lang]);
     return text.replace(/\s+/g, " ").trim();
   }
   worker ??= startWorker();
@@ -194,7 +194,7 @@ export function shutdownVoice() {
 
 /** A fresh temp path for one recording. */
 export function tempWav() {
-  return path.join(os.tmpdir(), `jarvis-${process.pid}-${Date.now()}.wav`);
+  return path.join(os.tmpdir(), `aimd-${process.pid}-${Date.now()}.wav`);
 }
 
 // ---------- text-to-speech ----------
@@ -205,6 +205,7 @@ export function speak(text) {
     .replace(/```[\s\S]*?```/g, " (code shown on screen) ")
     .replace(/https?:\/\/\S+/g, " (link on screen) ")
     .replace(/[*_`#>|]/g, "")
+    .replace(/\bAIMD\b/g, "A I M D") // spell the name out, or engines say "aimed"
     .trim();
   if (!clean) return Promise.resolve();
   const [cmd, args] = MAC ? ["say", []]

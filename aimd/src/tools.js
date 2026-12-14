@@ -1,6 +1,6 @@
-// Tools Jarvis can use. Each one has a JSON schema (sent to the model) and a
+// Tools AIMD can use. Each one has a JSON schema (sent to the model) and a
 // zod schema (used to validate what the model actually sent before running it).
-// Anything that touches your machine beyond Jarvis's own data folder
+// Anything that touches your machine beyond AIMD's own data folder
 // (running commands, reading files) asks you for a yes/no first.
 import { execFile } from "node:child_process";
 import fs from "node:fs";
@@ -167,7 +167,7 @@ const defs = [
     required: ["path"],
     async run({ path: p }, ctx) {
       const full = path.resolve(p.replace(/^~(?=$|[\\/])/, os.homedir()));
-      const ok = await ctx.confirm(`Let Jarvis read ${full}? (its contents are sent to the model)`);
+      const ok = await ctx.confirm(`Let AIMD read ${full}? (its contents are sent to the model)`);
       if (!ok) return "The owner declined this file read.";
       try {
         return clip(fs.readFileSync(full, "utf8"));
