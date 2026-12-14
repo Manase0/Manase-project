@@ -191,8 +191,11 @@ export const clientTools = defs.map((d) => ({
 
 // Anthropic-hosted tools: run on Anthropic's side, no local code needed.
 export const serverTools = [
-  { type: "web_search_20260318", name: "web_search", max_uses: 5 },
-  { type: "web_fetch_20260318", name: "web_fetch", max_uses: 5 },
+  { type: "web_search_20260318", name: "web_search", max_uses: 8 },
+  { type: "web_fetch_20260318", name: "web_fetch", max_uses: 8 },
+  // Sandboxed Python/bash on Anthropic's servers (not your computer): lets
+  // AIMD run code, check maths and analyse data instead of guessing.
+  { type: "code_execution_20260521", name: "code_execution" },
 ];
 
 export async function runTool(block, ctx) {

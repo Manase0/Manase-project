@@ -7,7 +7,9 @@ A terminal assistant in the spirit of the Iron Man AI: one owner, persistent mem
 - **Remember you.** It saves facts you tell it ("I prefer meetings after 10am") to `~/.aimd/memory.json` and loads them into every conversation. `/memory` lists them; ask it to forget one.
 - **Briefing on launch.** Greets you with what's overdue and due today. This is computed locally, with no API call.
 - **Tasks and notes.** "Remind me to pay rent on the 28th", "note: idea for the shop…", "what's on my list?"
+- **Expert-level answers in every field**, especially coding, cybersecurity and business, at the depth a PhD-level specialist gives a peer. It thinks hard by default (`high` effort), checks recent or numeric facts on the web and cites sources, and runs code to verify maths, data analysis and its own programs instead of guessing.
 - **Web search and fetch** for anything current (news, prices, docs).
+- **A code sandbox** (on Anthropic's servers, not your computer) for running Python and shell code, analysing data and testing code it writes. Files and installed packages persist across a session.
 - **Your computer, with your permission.** It can run shell commands and read files, but asks **y/N every time**, showing the exact command.
 - **Talk to it.** Push-to-talk (`--mic`, or `/v`) or a hands-free conversation (`--talk`). Speech is transcribed **on your own computer** with Whisper, so your audio is never uploaded. Only the text goes to the model.
 - **It talks back** (`--voice`, on automatically with `--talk`) through `say` (macOS), `espeak` (Linux) or Windows speech.
@@ -21,7 +23,18 @@ npm start             # or: node src/index.js --voice
 ```
 Sign in with `ant auth login` (Claude Console account, browser sign-in), or create an API key in the Claude Console. API usage is billed per token. It is separate from a claude.ai subscription.
 
-Settings (environment variables): `AIMD_NAME` (default `AIMD`), `AIMD_MODEL` (default `claude-opus-5-5`), `AIMD_EFFORT` (`low`…`max`, default `medium`; use `low` for snappier, cheaper replies), `AIMD_HOME` (data folder, default `~/.aimd`).
+Settings (environment variables): `AIMD_NAME` (default `AIMD`), `AIMD_MODEL` (default `claude-opus-5-5`), `AIMD_EFFORT` (`low`…`max`, default `high`), `AIMD_HOME` (data folder, default `~/.aimd`).
+
+### Thinking effort
+`/effort` shows the current level and `/effort max` changes it for the session.
+| Level | Use for |
+|---|---|
+| `low` / `medium` | quick questions, chat, reminders. Fast and cheap |
+| `high` (default) | most real questions: code, analysis, advice |
+| `xhigh` | hard debugging, architecture, complex strategy or proofs |
+| `max` | the hardest problems, when correctness matters more than time or cost |
+
+Higher levels are slower and use more tokens. `max` can take minutes and cost several times as much as `high` on a hard question.
 
 ## Voice setup
 You need a recorder and a speech-to-text engine.
@@ -54,6 +67,9 @@ Using whisper.cpp instead: set `AIMD_WHISPER_MODEL=/path/to/ggml-small.bin` with
 - **Noisy rooms confuse hands-free mode.** AIMD waits until it has finished speaking before it listens again, so it won't hear itself. But background noise can stop sox from noticing that you've finished talking. Raise `AIMD_SILENCE_LEVEL`, or press Enter to stop.
 - Voice is tested here with a simulated microphone and transcriber. Real Whisper and SoX behaviour on your machine is the part to check first. Windows recording is untested.
 - **Reminders only fire when AIMD is open** (shown in the launch briefing). Push notifications need a background service.
+- **"PhD in everything" is a goal for how it answers, not a guarantee.** AIMD's knowledge is the model's. A prompt can't add knowledge, only depth, rigour and checking. It's strong across fields but can still be confidently wrong, especially on niche or very recent facts, exact figures, and local law or regulation (for example Tanzanian tax or licensing rules). It's told to verify those on the web and cite sources. Check citations before you rely on them.
+- **Security help covers legitimate work**: your own systems, authorised pentests, CTFs, bug bounties, code review and defence. It won't help break into systems you aren't authorised to test, and the model's own safety checks apply whatever the prompt says.
+- **The code sandbox and web search are billed** in addition to tokens. The sandbox starts fresh when it expires (AIMD handles that automatically, but its files are gone).
 - Memory is a flat list placed in the prompt. It's fine for hundreds of facts. For thousands it would need search instead.
 - Conversation history lasts one session. Only memory, tasks and notes persist.
 

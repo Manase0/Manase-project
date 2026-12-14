@@ -132,7 +132,7 @@ function briefing(owner) {
   return speak(text);
 }
 
-const HELP = `Commands: /v (speak once)  /talk (hands-free)  /tasks  /memory  /help  /exit
+const HELP = `Commands: /v (speak once)  /talk (hands-free)  /effort [level]  /tasks  /memory  /help  /exit
 Flags: --voice (read replies aloud)  --mic (Enter on an empty line = speak)  --talk (hands-free conversation)
 In hands-free mode say "stop listening", or press Enter without speaking, to go back to typing.`;
 
@@ -152,6 +152,10 @@ async function main() {
     assistantName: NAME,
     confirm,
     onText: (t) => { reply += t; process.stdout.write(t); },
+    onActivity: (tool) => {
+      const label = { web_search: "searching the web", web_fetch: "reading a page", code_execution: "running code" }[tool] || tool;
+      process.stdout.write(dim(` [${label}…] `));
+    },
   });
 
   let quietMisses = 0;
@@ -206,6 +210,14 @@ async function main() {
     if (spoken) console.log(`${owner.title} ${dim("(voice)")} › ${input}`);
     if (input === "/exit" || input === "/quit") break;
     if (input === "/help") { console.log(HELP); continue; }
+    if (input === "/effort" || input.startsWith("/effort ")) {
+      const level = input.split(/\s+/)[1];
+      if (level) {
+        try { agent.setEffort(level); } catch (err) { console.log(err.message); continue; }
+      }
+      console.log(`Thinking effort: ${agent.effort}  (low · medium · high · xhigh · max; higher = deeper, slower, costlier)`);
+      continue;
+    }
     if (input === "/tasks") { console.log(JSON.stringify(load("tasks", []).filter((t) => !t.done), null, 2)); continue; }
     if (input === "/memory") { console.log(loadMemory().map((m) => `#${m.id} ${m.fact}`).join("\n") || "(empty)"); continue; }
 
