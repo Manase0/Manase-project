@@ -51,7 +51,7 @@ Using whisper.cpp instead: set `JARVIS_WHISPER_MODEL=/path/to/ggml-small.bin` wi
 - **No wake word.** You start listening with Enter, `/v` or `--talk`. There's no "Hey Jarvis" running in the background.
 - **Voice doesn't identify you.** Once Jarvis is unlocked, anyone near the mic can talk to it. That's why risky actions need a typed approval.
 - **Accuracy depends on the model and your hardware.** `small` handles clear English well on a laptop CPU, taking a second or two per sentence. Swahili and mixed Swahili/English are noticeably weaker. Try `medium` or `large-v3` (slower; a GPU helps). Whisper may also mishear names and numbers, so Jarvis is told to confirm anything risky it "heard".
-- **Hands-free mode needs headphones or a pause.** Jarvis waits until it has finished speaking before it listens again, so it won't hear itself. But a noisy room can keep the recorder running until `JARVIS_MAX_LISTEN`.
+- **Noisy rooms confuse hands-free mode.** Jarvis waits until it has finished speaking before it listens again, so it won't hear itself. But background noise can stop sox from noticing that you've finished talking. Raise `JARVIS_SILENCE_LEVEL`, or press Enter to stop.
 - Voice is tested here with a simulated microphone and transcriber. Real Whisper and SoX behaviour on your machine is the part to check first. Windows recording is untested.
 - **Reminders only fire when Jarvis is open** (shown in the launch briefing). Push notifications need a background service.
 - Memory is a flat list placed in the prompt. It's fine for hundreds of facts. For thousands it would need search instead.
