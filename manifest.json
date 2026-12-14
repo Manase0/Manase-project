@@ -1,0 +1,12 @@
+{
+  "name": "Tahadhari — Kagua Utapeli",
+  "short_name": "Tahadhari",
+  "description": "Kagua ujumbe wa utapeli wa pesa za simu kabla hujatuma. Inafanya kazi bila intaneti.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f6f7f5",
+  "theme_color": "#0b6e4f",
+  "lang": "sw",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }],
+  "share_target": { "action": "./index.html", "method": "GET", "params": { "title": "title", "text": "text", "url": "url" } }
+}

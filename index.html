@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="sw">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b6e4f">
+<title>Tahadhari — Kagua Utapeli</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="src/styles.css">
+</head>
+<body>
+<header>
+  <h1>Tahadhari</h1>
+  <button id="lang" class="ghost" aria-label="Badilisha lugha">EN</button>
+</header>
+
+<nav role="tablist">
+  <button role="tab" data-tab="check" aria-selected="true" data-i18n="tab_check">Kagua ujumbe</button>
+  <button role="tab" data-tab="numbers" aria-selected="false" data-i18n="tab_numbers">Namba</button>
+  <button role="tab" data-tab="learn" aria-selected="false" data-i18n="tab_learn">Jifunze</button>
+</nav>
+
+<main>
+  <section id="check" class="panel">
+    <label for="msg" data-i18n="paste_label">Bandika ujumbe uliotumiwa (WhatsApp, SMS, Facebook, Instagram):</label>
+    <textarea id="msg" rows="6" data-i18n-ph="paste_ph" placeholder="Mfano: Nimekosea kutuma pesa, naomba unirudishie..."></textarea>
+    <div class="row">
+      <button id="analyze" class="primary" data-i18n="analyze">Kagua</button>
+      <button id="paste" class="ghost" data-i18n="paste_btn">Bandika</button>
+      <button id="clear" class="ghost" data-i18n="clear">Futa</button>
+    </div>
+    <div id="result" hidden aria-live="polite"></div>
+  </section>
+
+  <section id="numbers" class="panel" hidden>
+    <label for="num" data-i18n="num_label">Kagua au ripoti namba ya simu:</label>
+    <input id="num" type="tel" inputmode="tel" placeholder="07XX XXX XXX">
+    <div class="row">
+      <button id="numCheck" class="primary" data-i18n="num_check">Kagua namba</button>
+      <button id="numReport" class="danger" data-i18n="num_report">Ripoti kama tapeli</button>
+    </div>
+    <div id="numResult" aria-live="polite"></div>
+    <div class="card info">
+      <strong data-i18n="official_title">Ripoti rasmi</strong>
+      <p data-i18n="official_body">Tuma namba ya tapeli kwa SMS kwenda <b>15040</b> (TCRA) ili ifungiwe. Ripoti hapa inabaki kwenye simu yako tu.</p>
+      <a id="sms15040" class="btn ghost" href="#" data-i18n="sms_btn">Tuma kwa 15040</a>
+    </div>
+    <h3 data-i18n="my_reports">Namba nilizoripoti</h3>
+    <ul id="reportList"></ul>
+  </section>
+
+  <section id="learn" class="panel" hidden>
+    <div id="tips"></div>
+  </section>
+</main>
+
+<footer><small data-i18n="footer">Inafanya kazi bila intaneti. Hakuna ujumbe unaotumwa popote.</small></footer>
+
+<script src="src/detector.js"></script>
+<script src="src/app.js"></script>
+</body>
+</html>
