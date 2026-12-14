@@ -1,15 +1,19 @@
 #!/usr/bin/env node
 // Terminal front end: owner unlock, a morning-style briefing, then chat.
 import readline from "node:readline/promises";
-import { spawn } from "node:child_process";
+import fs from "node:fs";
 import Anthropic from "@anthropic-ai/sdk";
 import { getOwner, createOwner, verifyPassphrase } from "./owner.js";
 import { createAgent } from "./agent.js";
 import { load, dataDir } from "./store.js";
 import { loadMemory } from "./tools.js";
+import * as voice from "./voice.js";
 
 const NAME = process.env.JARVIS_NAME || "Jarvis";
-const VOICE = process.argv.includes("--voice");
+const TALK = process.argv.includes("--talk"); // hands-free: listen, answer aloud, listen again
+const MIC = TALK || process.argv.includes("--mic"); // Enter on an empty line = speak
+let speakReplies = TALK || process.argv.includes("--voice");
+let talkMode = TALK;
 const dim = (s) => `\x1b[2m${s}\x1b[0m`;
 const cyan = (s) => `\x1b[36m${s}\x1b[0m`;
 
@@ -50,21 +54,40 @@ function askHidden(prompt) {
 }
 
 async function confirm(question) {
+  if (talkMode) await voice.speak("I need your approval on screen.");
   const a = await rl.question(`\n${cyan("?")} ${question} [y/N] `);
   return /^y(es)?$/i.test(a.trim());
 }
 
 function speak(text) {
-  if (!VOICE || !text.trim()) return;
-  const clean = text.replace(/[*_`#>]/g, "");
-  const [cmd, args] =
-    process.platform === "darwin" ? ["say", [clean]]
-    : process.platform === "win32" ? ["powershell", ["-NoProfile", "-Command", "Add-Type -AssemblyName System.Speech; (New-Object System.Speech.Synthesis.SpeechSynthesizer).Speak([Console]::In.ReadToEnd())"]]
-    : ["espeak", [clean]];
-  const p = spawn(cmd, args, { stdio: ["pipe", "ignore", "ignore"] });
-  p.on("error", () => {}); // no TTS engine installed: stay silent
-  if (process.platform === "win32") p.stdin.end(clean);
-  else p.stdin.end();
+  return speakReplies ? voice.speak(text) : Promise.resolve();
+}
+
+// Record one utterance and return its text ("" if nothing was said).
+// With sox in hands-free mode recording stops when you stop talking;
+// otherwise (or any time) pressing Enter stops it.
+async function listen({ handsFree }) {
+  const file = voice.tempWav();
+  const rec = voice.startRecording(file, { autoStop: handsFree });
+  const hint = rec.autoStop ? "listening… (stops when you pause; Enter = stop and type instead)" : "listening… press Enter when you're done";
+  const ac = new AbortController();
+  const enter = rl.question(`\n${dim(`🎙  ${hint} `)}`, { signal: ac.signal }).then(() => true, () => false);
+  let pressedEnter = false;
+  try {
+    pressedEnter = await Promise.race([enter, rec.exited.then(() => false)]);
+    if (pressedEnter) await rec.stop();
+    else { ac.abort(); process.stdout.write("\n"); await rec.exited; }
+    process.stdout.write(dim("transcribing…"));
+    const text = (await voice.transcribe(file)).trim();
+    process.stdout.write("\r\x1b[K");
+    return { text, pressedEnter };
+  } catch (err) {
+    ac.abort();
+    await rec.stop().catch(() => {});
+    throw err;
+  } finally {
+    fs.rm(file, { force: true }, () => {});
+  }
 }
 
 async function unlock() {
@@ -106,16 +129,21 @@ function briefing(owner) {
   if (!overdue.length && !today.length) lines.push(open.length ? `${open.length} open task(s), nothing due today.` : "Your task list is clear.");
   const text = lines.join(" ");
   console.log(`\n${cyan(NAME + ":")} ${text}`);
-  speak(text);
+  return speak(text);
 }
 
-const HELP = `Commands: /tasks  /memory  /help  /exit   (anything else goes to ${NAME})
-Start with --voice to hear replies (uses say / espeak / Windows speech).`;
+const HELP = `Commands: /v (speak once)  /talk (hands-free)  /tasks  /memory  /help  /exit
+Flags: --voice (read replies aloud)  --mic (Enter on an empty line = speak)  --talk (hands-free conversation)
+In hands-free mode say "stop listening", or press Enter without speaking, to go back to typing.`;
 
 async function main() {
   const owner = await unlock();
   rl = readline.createInterface({ input: process.stdin, output: process.stdout });
-  briefing(owner);
+  if (MIC) {
+    // Load the speech model while the briefing plays, so the first reply is quick.
+    voice.warmUpTranscriber().catch((err) => console.log(`\n${dim("Voice input unavailable: " + err.message)}`));
+  }
+  const briefingSpoken = briefing(owner);
   console.log(dim(HELP));
 
   let reply = "";
@@ -126,12 +154,56 @@ async function main() {
     onText: (t) => { reply += t; process.stdout.write(t); },
   });
 
+  let quietMisses = 0;
+  if (talkMode) await briefingSpoken; // don't let the mic hear the briefing
   while (true) {
     let input;
-    try {
-      input = (await rl.question(`\n${owner.title} › `)).trim();
-    } catch { break; } // Ctrl+D / closed input
+    let spoken = false;
+
+    if (talkMode) {
+      try {
+        const heard = await listen({ handsFree: true });
+        if (!heard.text) {
+          // Enter with nothing said = "let me type"; repeated noise-only captures also drop out.
+          if (heard.pressedEnter || ++quietMisses >= 3) {
+            talkMode = false;
+            quietMisses = 0;
+            console.log(dim("Back to typing. /talk to resume."));
+          }
+          continue;
+        }
+        quietMisses = 0;
+        if (/^\W*(stop listening|stop talking)\b/i.test(heard.text)) {
+          talkMode = false;
+          console.log(dim("Back to typing. /talk to resume."));
+          continue;
+        }
+        input = heard.text;
+        spoken = true;
+      } catch (err) {
+        console.log(`\n${err.message}`);
+        talkMode = false;
+        continue;
+      }
+    } else {
+      try {
+        input = (await rl.question(`\n${owner.title} › `)).trim();
+      } catch { break; } // Ctrl+D / closed input
+      if (input === "/talk") { talkMode = true; speakReplies = true; continue; }
+      if (input === "/v" || (input === "" && MIC)) {
+        try {
+          input = (await listen({ handsFree: false })).text;
+        } catch (err) {
+          console.log(`\n${err.message}`);
+          continue;
+        }
+        if (!input) { console.log(dim("I didn't catch anything.")); continue; }
+        spoken = true;
+      }
+    }
+
     if (!input) continue;
+    if (spoken) console.log(`${owner.title} ${dim("(voice)")} › ${input}`);
     if (input === "/exit" || input === "/quit") break;
     if (input === "/help") { console.log(HELP); continue; }
     if (input === "/tasks") { console.log(JSON.stringify(load("tasks", []).filter((t) => !t.done), null, 2)); continue; }
@@ -140,8 +212,10 @@ async function main() {
     process.stdout.write(`\n${cyan(NAME + ":")} `);
     reply = "";
     try {
-      await agent.ask(input);
-      speak(reply);
+      await agent.ask(spoken ? `[voice] ${input}` : input);
+      // In hands-free mode wait for speech to finish, or the mic would hear Jarvis.
+      if (talkMode) await speak(reply);
+      else speak(reply);
     } catch (err) {
       if (err instanceof Anthropic.AuthenticationError) {
         console.log("\nI can't reach my model: no valid credentials. Run `ant auth login` or set ANTHROPIC_API_KEY.");
@@ -156,6 +230,7 @@ async function main() {
   }
   console.log(`\n${NAME}: Standing by, ${owner.title}.`);
   rl.close();
+  voice.shutdownVoice();
 }
 
 main();
